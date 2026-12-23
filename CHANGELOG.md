@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.34.3
+
+- **Sicurezza: dipendenze con avvisi aperti, nel CLI e nel desktop.** Nel CLI
+  `golang.org/x/text` 0.41.0 chiude GO-2026-6629, l'unica che il codice raggiunge davvero
+  (modulo `postgres`, durante l'autenticazione), e `klauspost/compress` passa a 1.20.2.
+  Nel modulo desktop `labstack/echo/v4` va da 4.15.3 a 4.16.6, che chiude un avviso critico
+  (un upgrade WebSocket rifiutato aggirava i controlli d'accesso per route), e Wails da
+  2.10.2 a 2.13.0, che chiude l'aggiramento del controllo sull'origine nei binding.
+- **Il modulo desktop richiede Go 1.26**, perché lo richiede echo 4.16; i due workflow del
+  desktop usano la stessa versione e la CLI di Wails 2.13.0. Il CLI resta su Go 1.25.
+
 ## 1.34.2
 
 - **Misura della discoverability (CF-148, parte automatizzabile).** `scripts/metrics.sh`
