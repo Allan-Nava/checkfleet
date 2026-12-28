@@ -27,7 +27,7 @@ The linter is a **hard gate** in CI, and leaving it out of a local checklist has
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
 ```
 
-Go 1.25 or later (see `go.mod`).
+Go 1.26 or later (see `go.mod`).
 
 The desktop app is a **separate Go module** in `desktop/`, excluded from `./...`. If you touch it, run its tests too:
 

@@ -1,18 +1,25 @@
 package postgres
 
 import (
+	"bytes"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"fmt"
+	"io"
 	"math/big"
+	"net"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/Allan-Nava/checkfleet/internal/engine"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -30,7 +37,8 @@ func writeClientPair(t *testing.T) (certPath, keyPath string) {
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(24 * time.Hour),
 		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
-		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},
+		IPAddresses:           []net.IP{net.IPv4(127, 0, 0, 1)},
 		IsCA:                  true,
 		BasicConstraintsValid: true,
 	}
@@ -60,25 +68,68 @@ func writeClientPair(t *testing.T) (certPath, keyPath string) {
 // adding a second way to say the same thing would be a knob that can disagree
 // with the one already there.
 //
-// Asserted rather than assumed: the parsed config must actually end up with a
-// TLS configuration holding the client certificate.
+// Asserted rather than assumed, and on a real handshake: since 5.14 pgx loads the
+// files when the server asks for them, so the parsed config no longer shows them.
 func TestDSNCarriesTheClientCertificate(t *testing.T) {
 	cert, key := writeClientPair(t)
-	dsn := "host=db.example port=5432 user=checkfleet dbname=postgres sslmode=verify-full" +
-		" sslcert=" + cert + " sslkey=" + key + " sslrootcert=" + cert
-
-	cfg, err := pgx.ParseConfig(dsn)
+	pair, err := tls.LoadX509KeyPair(cert, key)
 	if err != nil {
-		t.Fatalf("pgx rejected an mTLS DSN: %v", err)
+		t.Fatal(err)
 	}
-	if cfg.TLSConfig == nil {
-		t.Fatal("no TLS config was built from the DSN")
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(cfg.TLSConfig.Certificates) != 1 {
-		t.Errorf("client certificate not loaded: %d certificates", len(cfg.TLSConfig.Certificates))
+	defer func() { _ = ln.Close() }()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// As much of PostgreSQL as the question needs: accept the SSLRequest, demand a
+	// client certificate, note it, hang up.
+	type result struct {
+		der []byte
+		err error
 	}
-	if cfg.TLSConfig.RootCAs == nil {
-		t.Error("sslrootcert did not populate the trust store")
+	seen := make(chan result, 1)
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			seen <- result{err: err}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+		if _, err := io.ReadFull(conn, make([]byte, 8)); err != nil {
+			seen <- result{err: err}
+			return
+		}
+		if _, err := conn.Write([]byte("S")); err != nil {
+			seen <- result{err: err}
+			return
+		}
+		srv := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{pair}, ClientAuth: tls.RequireAnyClientCert})
+		if err := srv.HandshakeContext(ctx); err != nil {
+			seen <- result{err: err}
+			return
+		}
+		seen <- result{der: srv.ConnectionState().PeerCertificates[0].Raw}
+	}()
+
+	dsn := fmt.Sprintf("host=127.0.0.1 port=%d user=checkfleet dbname=postgres sslmode=verify-full"+
+		" sslcert=%s sslkey=%s sslrootcert=%s", ln.Addr().(*net.TCPAddr).Port, cert, key, cert)
+	if _, err := pgxConnect(ctx, engine.PostgresTarget{DSN: dsn}); err == nil {
+		t.Error("a server that hangs up after the handshake cannot be a connection")
+	}
+	select {
+	case got := <-seen:
+		if got.err != nil {
+			t.Fatalf("no client certificate reached the server: %v", got.err)
+		}
+		if !bytes.Equal(got.der, pair.Certificate[0]) {
+			t.Error("the certificate presented is not the one of the DSN")
+		}
+	case <-ctx.Done():
+		t.Fatal("pgx never connected")
 	}
 }
 
