@@ -127,9 +127,9 @@ The action is a convenience over one command, so nothing is lost by not using
 it:
 
 ```yaml
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.25"
+          go-version: "1.26"
       - run: go install github.com/Allan-Nava/checkfleet/cmd/checkfleet@latest
       - run: checkfleet check all --config checkfleet.yml --output github --exit-on bad
 ```
@@ -183,9 +183,9 @@ jobs:
       security-events: write     # required to upload SARIF
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.25"
+          go-version: "1.26"
       - run: go install github.com/Allan-Nava/checkfleet/cmd/checkfleet@latest
       - name: Run checks
         # No gate here: let the upload happen, then gate in a later step if you

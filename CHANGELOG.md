@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.34.4
+
+- **Dipendenze del CLI aggiornate in un colpo solo**, al posto di dieci PR di Dependabot:
+  `pgx` 5.14.1, `mongo-driver` 2.11.0, `go-sql-driver/mysql` 1.11.0, `franz-go` 1.22.5,
+  `pqprobe` 1.1.6 (da 0.22.0) e `golang.org/x/net` 0.65.0, che chiude GO-2026-7051 e
+  GO-2026-7052.
+- **Il CLI richiede Go 1.26**, come il modulo desktop: lo chiedono `pqprobe` e `franz-go`, e
+  Go 1.25 non riceve più correzioni da quando è uscita la 1.27. Cambia solo per chi compila da
+  sorgente.
+- **Postgres, da sapere con `sslmode=verify-ca` senza `sslrootcert`**: ora pgx controlla anche
+  il nome dell'host, come `verify-full`. Chi si collega a un host che non è nel certificato deve
+  indicare la CA. Inoltre pgx non supporta più PostgreSQL 14.
+- Il test del certificato client di Postgres passa da un handshake vero: pgx carica i file
+  quando il server li chiede, non più quando legge il DSN.
+- GitHub Actions su Node 24: `checkout` v7, `setup-go` v7, `setup-node` v7,
+  `upload-pages-artifact` v5, `deploy-pages` v5.
+
 ## 1.34.3
 
 - **Sicurezza: dipendenze con avvisi aperti, nel CLI e nel desktop.** Nel CLI
