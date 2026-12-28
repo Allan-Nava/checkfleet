@@ -1,5 +1,11 @@
 # Changelog
 
+## Non rilasciato
+
+- **Dependabot apre una PR per gruppo, non una per dipendenza**: una per gli aggiornamenti
+  minori dei moduli Go, CLI e desktop insieme così restano sulle stesse versioni, e una per
+  tutte le GitHub Actions. Una major resta da sola. Nessun cambiamento nel binario.
+
 ## 1.34.4
 
 - **Dipendenze del CLI aggiornate in un colpo solo**, al posto di dieci PR di Dependabot:
