@@ -1,11 +1,23 @@
 ---
 version: 2
 updates:
+  # The CLI and the desktop app are two modules that share most of their dependencies: one
+  # entry with both directories keeps them on the same versions, in one PR.
   - package-ecosystem: gomod
-    directory: /
+    directories:
+      - /
+      - /desktop
     schedule:
       interval: weekly
+    # One PR for the small updates; a major version keeps its own, to be read alone.
+    groups:
+      go-minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # The checks run all of them: one PR.
+    groups:
+      actions:
+        patterns: ["*"]
