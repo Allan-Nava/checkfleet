@@ -106,7 +106,7 @@ jobs:
           7z a "../../../checkfleet-desktop_${VERSION}_${{ matrix.label }}.zip" checkfleet-desktop.exe
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checkfleet-desktop_${{ matrix.label }}
           path: checkfleet-desktop_*.*
