@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
       - name: Render and assert
         shell: bash
         run: |
@@ -122,7 +122,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload preview
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-preview
           path: frontend-preview.png
@@ -196,7 +196,7 @@ jobs:
           echo "E2E OK: the packaged app launched and rendered a non-blank window ($colors colors)"
       - name: Upload screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-e2e-screenshot
           path: e2e.png
